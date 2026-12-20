@@ -1,17 +1,6 @@
 {
   "since": "2026-12-17",
-  "updated": "2026-12-19",
-  "total": 32,
-  "countries": [
-    {
-      "code": "AU",
-      "name": "Australia",
-      "count": 31
-    },
-    {
-      "code": "US",
-      "name": "United States",
-      "count": 1
-    }
-  ]
+  "updated": "2026-12-20",
+  "total": 0,
+  "countries": []
 }
