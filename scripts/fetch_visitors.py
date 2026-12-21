@@ -11,6 +11,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -25,17 +26,18 @@ def get(path, **params):
         f'{SITE}/api/v0/{path}?{query}',
         headers={'Authorization': 'Bearer ' + os.environ['GOATCOUNTER_TOKEN'],
                  'Content-Type': 'application/json'})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode('utf-8', 'replace')[:300]
-        # GoatCounter answers 404 while a site has no visits recorded yet; a bad key gives 401 or 403.
-        if e.code == 404:
-            print(f'{path}: no data yet (404) {body}', file=sys.stderr)
-            return {'stats': [], 'more': False}
-        print(f'{path}: HTTP {e.code} {body}', file=sys.stderr)
-        raise
+    # GoatCounter sometimes answers 404 to the first request of the day, when it records the key's
+    # "last used" time; the same request then succeeds. Retry a few times before giving up.
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode('utf-8', 'replace')[:300]
+            print(f'{path}: HTTP {e.code} {body} (attempt {attempt + 1})', file=sys.stderr)
+            if e.code != 404 or attempt == 3:
+                raise
+            time.sleep(5)
 
 
 def main():
@@ -59,6 +61,12 @@ def main():
         'total': sum(c['count'] for c in countries),
         'countries': countries,
     }
+    # Counts are cumulative since SINCE, so a drop means a bad response: keep the saved counts.
+    if OUT.exists():
+        saved = json.loads(OUT.read_text())
+        if data['total'] < saved.get('total', 0):
+            print(f"Got {data['total']} visitors, fewer than the saved {saved['total']}; keeping the saved counts.")
+            return
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
     print(f"{data['total']} visitors from {len(countries)} countries")
