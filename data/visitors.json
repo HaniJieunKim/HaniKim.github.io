@@ -1,12 +1,12 @@
 {
   "since": "2026-12-17",
-  "updated": "2026-12-25",
-  "total": 48,
+  "updated": "2026-12-26",
+  "total": 55,
   "countries": [
     {
       "code": "AU",
       "name": "Australia",
-      "count": 47
+      "count": 54
     },
     {
       "code": "US",
